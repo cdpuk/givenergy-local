@@ -40,11 +40,14 @@ def test_slot_entities_defined() -> None:
 async def test_slot_entity_writes_one_safe_register(key: str, register: int) -> None:
     """Setting one end writes only that end's register, HHMM encoded."""
     sensor = _sensor(key)
+    execute = sensor.coordinator.execute
+    assert isinstance(execute, AsyncMock)
 
     await sensor.async_set_value(time(23, 30))
 
-    sensor.coordinator.execute.assert_awaited_once()
-    (requests,) = sensor.coordinator.execute.await_args.args
+    execute.assert_awaited_once()
+    assert execute.await_args is not None
+    (requests,) = execute.await_args.args
     assert len(requests) == 1
     request = requests[0]
     assert isinstance(request, WriteHoldingRegisterRequest)
