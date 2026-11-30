@@ -45,6 +45,12 @@ When `switch.battery_ac_charging` is turned `on`, the battery will be charged fr
 
 This seems to work for "Timed Export" mode, however "Timed Discharge" does not appear to behave as expected, with the battery continuing to discharge outside of the defined slots. This was observed on a Gen1 inverter, so results on other equipment may vary. Please update this if you know more!
 
+### Battery charge & discharge slot 1
+
+The *Battery Charge Slot 1 Start/End* and *Battery Discharge Slot 1 Start/End* time entities set the first timed charge and discharge slots. Each entity writes only its own end of the slot, and no other setting is changed.
+
+Combined with the AC charging, DC discharging and Eco mode switches, this lets an automation or an external controller (such as Predbat) set up timed charging or a timed export window directly. The [services](#services) below do this too, but each one also changes other settings, such as the SOC reserve.
+
 ### Battery cutoff limit
 
 `number.battery_cutoff_limit` sets the minimum allowable battery SOC during battery discharge.
