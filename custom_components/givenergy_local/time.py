@@ -7,6 +7,7 @@ from typing import cast
 
 from givenergy_modbus.client import commands as ge_commands
 from givenergy_modbus.model import TimeSlot
+from givenergy_modbus.model.slot_map import SINGLE_PHASE_SLOTS
 from homeassistant.components.time import TimeEntity, TimeEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -31,7 +32,52 @@ class MappedTimeEntityDescription(TimeEntityDescription, MappedTimeRequiredKeys)
     """Sensor description providing a lookup key to obtain the value."""
 
 
-_GENERIC_ENTITIES: list[MappedTimeEntityDescription] = []
+# Slot 1 of the timed charge (HR94/95) and timed discharge (HR56/57) schedules, one entity per
+# end so each write touches a single register. Together with the AC charge / DC discharge
+# enable switches and the eco mode switch, these let an external controller (e.g. Predbat)
+# set a charge or export window without the service presets, which also change other settings.
+_GENERIC_ENTITIES: list[MappedTimeEntityDescription] = [
+    MappedTimeEntityDescription(
+        key="charge_slot_1_start",
+        name="Battery Charge Slot 1 Start",
+        icon=Icon.BATTERY_PLUS,
+        ge_modbus_key="charge_slot_1",
+        get_fn=lambda t: t.start,
+        set_fn=lambda c, t: c.execute(
+            ge_commands.set_charge_slot_start(1, t, SINGLE_PHASE_SLOTS)
+        ),
+    ),
+    MappedTimeEntityDescription(
+        key="charge_slot_1_end",
+        name="Battery Charge Slot 1 End",
+        icon=Icon.BATTERY_PLUS,
+        ge_modbus_key="charge_slot_1",
+        get_fn=lambda t: t.end,
+        set_fn=lambda c, t: c.execute(
+            ge_commands.set_charge_slot_end(1, t, SINGLE_PHASE_SLOTS)
+        ),
+    ),
+    MappedTimeEntityDescription(
+        key="discharge_slot_1_start",
+        name="Battery Discharge Slot 1 Start",
+        icon=Icon.BATTERY_MINUS,
+        ge_modbus_key="discharge_slot_1",
+        get_fn=lambda t: t.start,
+        set_fn=lambda c, t: c.execute(
+            ge_commands.set_discharge_slot_start(1, t, SINGLE_PHASE_SLOTS)
+        ),
+    ),
+    MappedTimeEntityDescription(
+        key="discharge_slot_1_end",
+        name="Battery Discharge Slot 1 End",
+        icon=Icon.BATTERY_MINUS,
+        ge_modbus_key="discharge_slot_1",
+        get_fn=lambda t: t.end,
+        set_fn=lambda c, t: c.execute(
+            ge_commands.set_discharge_slot_end(1, t, SINGLE_PHASE_SLOTS)
+        ),
+    ),
+]
 
 _BATTERY_PAUSE_ENTITIES = [
     MappedTimeEntityDescription(
@@ -116,4 +162,4 @@ class InverterTimeslotSensor(InverterEntity, TimeEntity):
 
     async def async_set_value(self, value: time) -> None:
         """Update the current value."""
-        self.entity_description.set_fn(self.coordinator, value)
+        await self.entity_description.set_fn(self.coordinator, value)
